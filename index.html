@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Earn Real Cash</title>
+
+  <!-- Monetag Ad Network -->
+  <script src='//libtl.com/sdk.js' data-zone='10967037' data-sdk='show_10967037'></script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .btn {
+      background: #f59e0b;
+      color: black;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: bold;
+      width: 100%;
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: #334155;
+      margin-top: 10px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="max-w-md mx-auto p-4">
+
+  <!-- LOGIN PAGE -->
+  <div id="loginPage" class="page active">
+    <h1 class="text-4xl font-bold text-center text-yellow-400 mt-10">
+      Earn Real Cash
+    </h1>
+
+    <div class="card mt-10">
+      <input type="email" id="email" placeholder="Email" class="input">
+      <input type="password" id="password" placeholder="Password" class="input">
+
+      <button onclick="signup()" class="btn mt-4">Sign Up</button>
+      <button onclick="login()" class="btn mt-3">Login</button>
+    </div>
+  </div>
+
+
+  <!-- HOME PAGE -->
+  <div id="homePage" class="page">
+
+    <div class="flex justify-between items-center mb-5">
+      <h1 class="text-2xl font-bold text-yellow-400">
+        Earn Real Cash
+      </h1>
+
+      <button onclick="logout()" class="bg-red-500 px-4 py-2 rounded-lg">
+        Logout
+      </button>
+    </div>
+
+
+    <!-- BALANCE -->
+    <div class="card">
+      <p class="text-gray-400">Total Coins</p>
+      <h2 class="text-4xl font-bold mt-2">
+        <span id="balance">0</span>
+      </h2>
+    </div>
+
+
+    <!-- TASKS -->
+    <div class="mt-6">
+
+      <div class="card mb-4">
+        <h2 class="text-xl font-bold">Watch Ad</h2>
+        <p class="text-gray-400 mt-2">Earn 50 Coins</p>
+
+        <button onclick="watchAd()" class="btn mt-4">
+          Claim Reward
+        </button>
+      </div>
+
+
+      <div class="card mb-4">
+        <h2 class="text-xl font-bold">Mini App</h2>
+        <p class="text-gray-400 mt-2">Earn 100 Coins</p>
+
+        <button onclick="playMiniApp()" class="btn mt-4">
+          Start
+        </button>
+      </div>
+
+    </div>
+
+
+    <!-- REFERRAL -->
+    <div class="card mt-5">
+      <h2 class="text-xl font-bold">Referral System</h2>
+
+      <p class="mt-3 text-gray-400">
+        Your Code:
+      </p>
+
+      <div class="bg-slate-700 p-3 rounded-lg mt-2 text-center text-2xl font-bold" id="refCode">
+        Loading...
+      </div>
+
+      <input type="text" id="refInput" placeholder="Enter Referral Code" class="input">
+
+      <button onclick="applyReferral()" class="btn mt-4">
+        Apply Referral
+      </button>
+    </div>
+
+
+    <!-- WITHDRAW -->
+    <div class="card mt-5">
+      <h2 class="text-xl font-bold mb-3">Withdraw</h2>
+
+      <input type="number" id="withdrawCoins" placeholder="Enter Coins" class="input">
+
+      <select id="method" class="input">
+        <option>bKash</option>
+        <option>Nagad</option>
+      </select>
+
+      <input type="text" id="paymentNumber" placeholder="Enter Payment Number" class="input">
+
+      <button onclick="withdraw()" class="btn mt-4">
+        Request Withdraw
+      </button>
+    </div>
+
+  </div>
+
+
+  <!-- FIREBASE -->
+  <script type="module">
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    }
+
+    from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      addDoc,
+      collection,
+      serverTimestamp
+    }
+
+    from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+
+    const firebaseConfig = {
+  apiKey: "AIzaSyBcjucffhSFBYTCWOmnPpZEevLR345TIJE",
+  authDomain: "earning-bot-31af5.firebaseapp.com",
+  databaseURL: "https://earning-bot-31af5-default-rtdb.firebaseio.com",
+  projectId: "earning-bot-31af5",
+  storageBucket: "earning-bot-31af5.firebasestorage.app",
+  messagingSenderId: "158703426176",
+  appId: "1:158703426176:web:687ce679080db7c361a465"
+};
+
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+
+    let currentUser = null;
+    let userData = null;
+
+
+    function show(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(page).classList.add('active');
+    }
+
+
+    async function signup() {
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
+        const code = Math.random().toString(36).substring(2,8).toUpperCase();
+
+        await setDoc(doc(db, 'users', userCredential.user.uid), {
+          email,
+          balance: 100,
+          referralCode: code,
+          createdAt: serverTimestamp()
+        });
+
+        alert('Signup Successful');
+
+      }
+
+      catch(err) {
+        alert(err.message);
+      }
+    }
+
+
+    async function login() {
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+
+      catch(err) {
+        alert(err.message);
+      }
+    }
+
+
+    async function logout() {
+      await signOut(auth);
+    }
+
+
+    onAuthStateChanged(auth, async(user) => {
+
+      if(user) {
+
+        currentUser = user;
+
+        const snap = await getDoc(doc(db, 'users', user.uid));
+
+        userData = snap.data();
+
+        updateUI();
+
+        show('homePage');
+      }
+
+      else {
+        show('loginPage');
+      }
+    });
+
+
+    function updateUI() {
+
+      document.getElementById('balance').innerText = userData.balance;
+
+      document.getElementById('refCode').innerText = userData.referralCode;
+    }
+
+
+    async function addCoins(amount) {
+
+      userData.balance += amount;
+
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        balance: userData.balance
+      });
+
+      updateUI();
+    }
+
+
+    window.watchAd = async function() {
+
+      if(typeof show_10967037 !== 'function') {
+        return alert('Ad not loaded');
+      }
+
+      try {
+
+        await show_10967037();
+
+        await addCoins(50);
+
+        alert('50 Coins Added');
+
+      }
+
+      catch(err) {
+        alert('Ad Failed');
+      }
+    }
+
+
+    window.playMiniApp = async function() {
+
+      try {
+
+        await show_10967037();
+
+        await addCoins(100);
+
+        alert('100 Coins Added');
+
+      }
+
+      catch(err) {
+        alert('Failed');
+      }
+    }
+
+
+    window.applyReferral = async function() {
+
+      const code = document.getElementById('refInput').value;
+
+      if(code === userData.referralCode) {
+        return alert('নিজের কোড ব্যবহার করা যাবে না');
+      }
+
+      alert('Referral Applied');
+    }
+
+
+    window.withdraw = async function() {
+
+      const coins = Number(document.getElementById('withdrawCoins').value);
+
+      const method = document.getElementById('method').value;
+
+      const number = document.getElementById('paymentNumber').value;
+
+      if(coins < 5000) {
+        return alert('Minimum withdraw 5000 coins');
+      }
+
+      if(coins > userData.balance) {
+        return alert('Insufficient Balance');
+      }
+
+      await addDoc(collection(db, 'withdraws'), {
+        userId: currentUser.uid,
+        amount: coins,
+        method,
+        number,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+
+      userData.balance -= coins;
+
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        balance: userData.balance
+      });
+
+      updateUI();
+
+      alert('Withdraw Request Sent');
+    }
+
+
+    window.signup = signup;
+    window.login = login;
+    window.logout = logout;
+
+  </script>
+
+</body>
+</html>
